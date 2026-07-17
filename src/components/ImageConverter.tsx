@@ -536,12 +536,14 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
 
         let mimeType = 'image/png';
         let fileFormat = imgFile.format;
+        const isLosslessJpg = fileFormat === 'jpg_lossless' || fileFormat === 'jpeg_lossless';
+        
         if (fileFormat === 'original') {
           const ext = imgFile.file.name.split('.').pop()?.toLowerCase() || 'png';
           fileFormat = (ext === 'jpg' || ext === 'jpeg') ? 'jpeg' : ext;
         }
         
-        if (fileFormat === 'jpg' || fileFormat === 'jpeg') {
+        if (fileFormat === 'jpg' || fileFormat === 'jpeg' || isLosslessJpg) {
           mimeType = 'image/jpeg';
         } else if (fileFormat === 'webp') {
           mimeType = 'image/webp';
@@ -550,6 +552,10 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
         }
 
         setFiles(prev => prev.map(f => f.id === imgFile.id ? { ...f, progress: 70 } : f));
+
+        const finalQuality = isLosslessJpg 
+          ? 1.0 
+          : (activeSubTab === 'convert' ? imgFile.quality / 100 : 1.0);
 
         canvas.toBlob((blob) => {
           if (blob) {
@@ -563,7 +569,7 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
           } else {
             resolve({ ...imgFile, status: 'error' });
           }
-        }, mimeType, activeSubTab === 'convert' ? imgFile.quality / 100 : 1.0);
+        }, mimeType, finalQuality);
       };
       
       img.onerror = () => resolve({ ...imgFile, status: 'error' });
@@ -609,6 +615,10 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
     let finalExt = format;
     if (format === 'original') {
       finalExt = originalName.split('.').pop()?.toLowerCase() || 'png';
+    } else if (format === 'jpg_lossless') {
+      finalExt = 'jpg';
+    } else if (format === 'jpeg_lossless') {
+      finalExt = 'jpeg';
     }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -794,10 +804,12 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
                     >
                       <option value="original">Original Format (Same as Source)</option>
                       <option value="png">PNG (Lossless)</option>
+                      <option value="jpg_lossless">JPG (Lossless - 100% Quality)</option>
+                      <option value="jpeg_lossless">JPEG (Lossless - 100% Quality)</option>
                       <option value="jpg">JPG (Compressed)</option>
                       <option value="jpeg">JPEG (Compressed)</option>
                       <option value="webp">WEBP (Modern/Web)</option>
-                      <option value="bmp">BMP (Lossless)</option>
+                      <option value="bmp">BMP (Lossless / Raw)</option>
                     </select>
                   </div>
 
