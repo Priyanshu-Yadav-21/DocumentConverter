@@ -619,6 +619,8 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
       finalExt = 'jpg';
     } else if (format === 'jpeg_lossless') {
       finalExt = 'jpeg';
+    } else if (format === 'png_compressed') {
+      finalExt = 'png';
     }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -804,6 +806,7 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
                     >
                       <option value="original">Original Format (Same as Source)</option>
                       <option value="png">PNG (Lossless)</option>
+                      <option value="png_compressed">PNG (Compressed - Fast Web)</option>
                       <option value="jpg_lossless">JPG (Lossless - 100% Quality)</option>
                       <option value="jpeg_lossless">JPEG (Lossless - 100% Quality)</option>
                       <option value="jpg">JPG (Compressed)</option>
@@ -917,6 +920,9 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
                       onChange={(e) => applyGlobalFormat(e.target.value)}
                     >
                       <option value="png">Lossless PNG</option>
+                      <option value="jpg">Lossless JPG (100% Quality)</option>
+                      <option value="jpeg">Lossless JPEG (100% Quality)</option>
+                      <option value="webp">Lossless WEBP</option>
                       <option value="bmp">Lossless BMP (Raw)</option>
                     </select>
                   </div>
