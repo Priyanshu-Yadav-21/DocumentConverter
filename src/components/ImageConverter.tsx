@@ -794,8 +794,10 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
                     >
                       <option value="original">Original Format (Same as Source)</option>
                       <option value="png">PNG (Lossless)</option>
+                      <option value="jpg">JPG (Compressed)</option>
                       <option value="jpeg">JPEG (Compressed)</option>
                       <option value="webp">WEBP (Modern/Web)</option>
+                      <option value="bmp">BMP (Lossless)</option>
                     </select>
                   </div>
 
