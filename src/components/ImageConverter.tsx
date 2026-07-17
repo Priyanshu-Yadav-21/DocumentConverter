@@ -59,7 +59,7 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
   const [customImgSize, setCustomImgSize] = useState<number>(150); // Default 150 KB
   
   // Global settings
-  const [globalFormat, setGlobalFormat] = useState('png');
+  const [globalFormat, setGlobalFormat] = useState('original');
   const [globalQuality, setGlobalQuality] = useState(85);
   const [globalWatermark, setGlobalWatermark] = useState('');
   const [globalUpscale, setGlobalUpscale] = useState<'1' | '2' | '4' | 'custom'>('2');
@@ -369,6 +369,26 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
 
       const img = new Image();
       img.onload = async () => {
+        // If "Original Format" & "Same Quality" (no adjustments), bypass canvas completely!
+        const isOriginalFormat = imgFile.format === 'original';
+        const isOriginalSize = imgFile.width === imgFile.originalWidth && imgFile.height === imgFile.originalHeight;
+        const hasNoAdjustments = imgFile.rotation === 0 && !imgFile.flipH && !imgFile.flipV &&
+          imgFile.filterGrayscale === 0 && imgFile.filterSepia === 0 && imgFile.filterInvert === 0 &&
+          imgFile.filterBlur === 0 && imgFile.filterBrightness === 100 &&
+          imgFile.enhanceAmount === 0 && imgFile.sharpnessAmount === 0 &&
+          imgFile.watermarkText.trim() === '';
+
+        if (activeSubTab === 'convert' && imgCompressMode === 'manual' && isOriginalFormat && isOriginalSize && hasNoAdjustments && imgFile.quality === 100) {
+          resolve({
+            ...imgFile,
+            status: 'done',
+            progress: 100,
+            outputSize: imgFile.file.size,
+            outputBlob: imgFile.file
+          });
+          return;
+        }
+
         const targetKb = imgSizePreset === 'custom' ? customImgSize : parseInt(imgSizePreset);
 
         // Target size check
@@ -515,7 +535,11 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
         }
 
         let mimeType = 'image/png';
-        const fileFormat = imgFile.format;
+        let fileFormat = imgFile.format;
+        if (fileFormat === 'original') {
+          const ext = imgFile.file.name.split('.').pop()?.toLowerCase() || 'png';
+          fileFormat = (ext === 'jpg' || ext === 'jpeg') ? 'jpeg' : ext;
+        }
         
         if (fileFormat === 'jpg' || fileFormat === 'jpeg') {
           mimeType = 'image/jpeg';
@@ -582,10 +606,14 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
 
   const downloadBlob = (blob: Blob, originalName: string, format: string) => {
     const baseName = originalName.substring(0, originalName.lastIndexOf('.')) || originalName;
+    let finalExt = format;
+    if (format === 'original') {
+      finalExt = originalName.split('.').pop()?.toLowerCase() || 'png';
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${baseName}_converted.${format}`;
+    a.download = `${baseName}_converted.${finalExt}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -764,6 +792,7 @@ export const ImageConverter: React.FC<ImageConverterProps> = ({ importedFiles, c
                       value={globalFormat}
                       onChange={(e) => applyGlobalFormat(e.target.value)}
                     >
+                      <option value="original">Original Format (Same as Source)</option>
                       <option value="png">PNG (Lossless)</option>
                       <option value="jpeg">JPEG (Compressed)</option>
                       <option value="webp">WEBP (Modern/Web)</option>
